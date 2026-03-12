@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理コンソール</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: #000; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    min-height: 100vh; padding: 24px 16px 60px;
+}
+#login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+}
+.login-card {
+    background: #1c1c1e; border-radius: 20px; padding: 36px;
+    width: 100%; max-width: 340px; box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+.login-card h1 { font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 4px; }
+.login-card p  { font-size: 12px; color: #636366; text-align: center; margin-bottom: 28px; }
+#main-screen { display: none; max-width: 500px; margin: 0 auto; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.top-bar h1 { font-size: 20px; font-weight: 700; }
+.top-bar button { background: #2c2c2e; color: #8e8e93; border: none; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+.user-badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+    padding: 4px 10px; border-radius: 20px; margin-bottom: 20px; font-weight: 600;
+}
+.badge-supreme { background: rgba(255,214,10,.15); color: #ffd60a; border: 1px solid rgba(255,214,10,.3); }
+.badge-senior  { background: rgba(175,82,222,.15); color: #af52de; border: 1px solid rgba(175,82,222,.3); }
+.badge-general { background: rgba(0,122,255,.15);  color: #007aff; border: 1px solid rgba(0,122,255,.3); }
+.badge-none    { background: rgba(99,99,102,.2);   color: #636366; border: 1px solid rgba(99,99,102,.3); }
+.badge-temp    { background: rgba(255,214,10,.1);  color: #ffd60a; border: 1px dashed rgba(255,214,10,.5); }
+.section-label {
+    font-size: 11px; font-weight: 600; color: #636366; letter-spacing: .5px;
+    text-transform: uppercase; margin-bottom: 8px; margin-top: 24px;
+}
+.status-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #1c1c1e; border-radius: 10px; margin-bottom: 6px; }
+.status-name { font-size: 14px; font-weight: 600; }
+.status-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+.badge-normal    { background: rgba(52,199,89,.15);  color: #34c759; }
+.badge-locked    { background: rgba(255,149,0,.15);  color: #ff9500; }
+.badge-destroyed { background: rgba(255,59,48,.15);  color: #ff3b30; }
+.badge-loading   { background: rgba(99,99,102,.3);   color: #636366; }
+.target-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.target-btn { background: #1c1c1e; border: 2px solid #2c2c2e; border-radius: 12px; padding: 12px; cursor: pointer; transition: all .15s; text-align: left; }
+.target-btn.selected { border-color: #007aff; background: rgba(0,122,255,.12); }
+.target-btn .tname { font-size: 15px; font-weight: 600; color: #fff; }
+.target-btn .tstatus { font-size: 11px; color: #636366; margin-top: 2px; }
+.target-btn.selected .tstatus { color: #007aff; }
+.op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.op-card { background: #1c1c1e; border-radius: 14px; padding: 16px; cursor: pointer; transition: opacity .15s; border: 1px solid #2c2c2e; position: relative; }
+.op-card:active { opacity: .7; }
+.op-card.disabled { opacity: .35; cursor: not-allowed; }
+.op-card .op-icon { font-size: 24px; margin-bottom: 8px; }
+.op-card .op-title { font-size: 14px; font-weight: 600; }
+.op-card .op-desc  { font-size: 11px; color: #636366; margin-top: 3px; line-height: 1.4; }
+.op-card.red    { border-color: rgba(255,59,48,.3); }
+.op-card.orange { border-color: rgba(255,149,0,.3); }
+.op-card.green  { border-color: rgba(52,199,89,.3); }
+.op-card.blue   { border-color: rgba(0,122,255,.3); }
+.op-card.purple { border-color: rgba(175,82,222,.3); }
+.op-card.yellow { border-color: rgba(255,214,10,.3); }
+.op-card.red    .op-title { color: #ff3b30; }
+.op-card.orange .op-title { color: #ff9500; }
+.op-card.green  .op-title { color: #34c759; }
+.op-card.blue   .op-title { color: #007aff; }
+.op-card.purple .op-title { color: #af52de; }
+.op-card.yellow .op-title { color: #ffd60a; }
+.approval-tag { display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 4px; margin-top: 4px; background: rgba(255,149,0,.2); color: #ff9500; }
+.pending-card { background: #1c1c1e; border-radius: 14px; padding: 14px; border: 1px solid #2c2c2e; margin-bottom: 8px; }
+.pending-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pending-requester { font-size: 14px; font-weight: 700; }
+.pending-action    { font-size: 12px; color: #8e8e93; }
+.pending-targets   { font-size: 12px; color: #636366; margin-bottom: 6px; }
+.pending-ts        { font-size: 11px; color: #3a3a3c; }
+.pending-btns      { display: flex; gap: 8px; margin-top: 10px; }
+.pending-btns button { flex: 1; padding: 8px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-approve { background: rgba(52,199,89,.2); color: #34c759; }
+.btn-reject  { background: rgba(255,59,48,.15); color: #ff3b30; }
+.pending-resolved { font-size: 12px; padding: 6px 10px; border-radius: 8px; text-align: center; margin-top: 8px; }
+.resolved-approved { background: rgba(52,199,89,.1); color: #34c759; }
+.resolved-rejected { background: rgba(255,59,48,.1); color: #ff3b30; }
+.pending-badge { display: inline-block; background: #ff3b30; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; min-width: 18px; text-align: center; }
+.perm-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #1c1c1e; border-radius: 10px; margin-bottom: 6px; }
+.perm-name { font-size: 14px; font-weight: 600; }
+.perm-select { background: #2c2c2e; border: none; color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; outline: none; cursor: pointer; }
+.perm-select:disabled { opacity: .4; cursor: not-allowed; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(8px); align-items: flex-end; justify-content: center; z-index: 100; padding: 0 0 20px; }
+.modal-overlay.show { display: flex; }
+.modal { background: #1c1c1e; border-radius: 20px; padding: 24px; width: 100%; max-width: 460px; animation: slideUp .3s cubic-bezier(.34,1.56,.64,1); position: relative; }
+@keyframes slideUp { from { transform: translateY(60px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.modal p  { font-size: 13px; color: #8e8e93; margin-bottom: 20px; line-height: 1.5; }
+.modal-close { position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; background: #3a3a3c; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: #8e8e93; }
+input[type="password"], input[type="text"], input[type="number"], textarea, select {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: none;
+    background: #2c2c2e; color: #fff; font-size: 15px; outline: none;
+    font-family: inherit; margin-bottom: 12px;
+}
+input:focus, textarea:focus { box-shadow: 0 0 0 2px #007aff; }
+textarea { resize: none; line-height: 1.5; }
+label { font-size: 12px; color: #636366; display: block; margin-bottom: 6px; }
+select option { background: #2c2c2e; }
+.btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .2s; margin-top: 4px; }
+.btn:active { opacity: .7; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-red    { background: #ff3b30; color: #fff; }
+.btn-orange { background: #ff9500; color: #fff; }
+.btn-green  { background: #34c759; color: #fff; }
+.btn-blue   { background: #007aff; color: #fff; }
+.btn-purple { background: #af52de; color: #fff; }
+.btn-yellow { background: #ffd60a; color: #000; }
+.btn-gray   { background: #2c2c2e; color: #fff; }
+.preset-grid { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.preset-btn { padding: 6px 12px; background: #2c2c2e; border: none; border-radius: 8px; color: #fff; font-size: 13px; cursor: pointer; }
+.preset-btn.active { background: #ff9500; }
+.tab-bar { display: flex; gap: 4px; margin-bottom: 16px; margin-top: 8px; background: #1c1c1e; border-radius: 12px; padding: 4px; }
+.tab-btn { flex: 1; padding: 8px 4px; border: none; border-radius: 8px; background: transparent; color: #636366; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.tab-btn.active { background: #2c2c2e; color: #fff; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+#result-log { margin-top: 20px; background: #1c1c1e; border-radius: 14px; padding: 16px; display: none; }
+#result-log h3 { font-size: 13px; font-weight: 600; color: #636366; margin-bottom: 10px; }
+.log-item { font-size: 13px; padding: 6px 0; border-bottom: 1px solid #2c2c2e; line-height: 1.5; }
+.log-item:last-child { border-bottom: none; }
+.log-ok   { color: #34c759; }
+.log-err  { color: #ff3b30; }
+.log-info { color: #007aff; }
+.log-warn { color: #ff9500; }
+.info-box { background: rgba(0,122,255,.08); border: 1px solid rgba(0,122,255,.2); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #8e8e93; line-height: 1.6; margin-bottom: 12px; }
+.log-filter-btn { padding: 5px 10px; background: #2c2c2e; border: none; border-radius: 8px; color: #636366; font-size: 12px; cursor: pointer; }
+.log-filter-btn.active { background: #3a3a3c; color: #fff; }
+.history-card { background: #1c1c1e; border-radius: 12px; padding: 12px 14px; margin-bottom: 6px; border-left: 3px solid #3a3a3c; }
+.history-card.act-destroy    { border-left-color: #ff3b30; }
+.history-card.act-lock       { border-left-color: #ff9500; }
+.history-card.act-unlock     { border-left-color: #34c759; }
+.history-card.act-notify     { border-left-color: #007aff; }
+.history-card.act-clearnotif { border-left-color: #af52de; }
+.history-card.act-setperms   { border-left-color: #ffd60a; }
+.history-card.act-approve    { border-left-color: #34c759; }
+.history-card.act-reject     { border-left-color: #ff3b30; }
+.history-card.act-issuetemptoken { border-left-color: #ffd60a; }
+.history-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.history-actor { font-size: 13px; font-weight: 700; }
+.history-action { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+.ha-destroy    { background:rgba(255,59,48,.2);   color:#ff3b30; }
+.ha-lock       { background:rgba(255,149,0,.2);   color:#ff9500; }
+.ha-unlock     { background:rgba(52,199,89,.2);   color:#34c759; }
+.ha-notify     { background:rgba(0,122,255,.2);   color:#007aff; }
+.ha-clearnotif { background:rgba(175,82,222,.2);  color:#af52de; }
+.ha-setperms   { background:rgba(255,214,10,.2);  color:#ffd60a; }
+.ha-approve    { background:rgba(52,199,89,.2);   color:#34c759; }
+.ha-reject     { background:rgba(255,59,48,.2);   color:#ff3b30; }
+.ha-issuetemptoken { background:rgba(255,214,10,.2); color:#ffd60a; }
+.history-targets { font-size: 12px; color: #8e8e93; margin-top: 3px; }
+.history-detail  { font-size: 11px; color: #636366; margin-top: 2px; }
+.history-ts      { font-size: 11px; color: #3a3a3c; }
+.usage-card { background: #1c1c1e; border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+.usage-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.usage-name { font-size:15px; font-weight:700; }
+.usage-stat { font-size:12px; color:#636366; }
+.usage-canvas { width:100%; height:80px; display:block; }
+.usage-meta { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.usage-meta-item { background:#2c2c2e; border-radius:8px; padding:8px 10px; }
+.usage-meta-label { font-size:10px; color:#636366; margin-bottom:2px; }
+.usage-meta-value { font-size:13px; font-weight:600; color:#fff; }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-card">
+        <h1>管理コンソール</h1>
+        <p>ログインコードを入力してください</p>
+        <label>コード</label>
+        <input type="password" id="login-code" placeholder="コードを入力" autofocus>
+        <button class="btn btn-blue" id="login-btn" onclick="doLogin()">ログイン</button>
+        <div id="login-msg" style="margin-top:14px;font-size:13px;text-align:center;color:#ff3b30;min-height:18px;"></div>
+    </div>
+</div>
+
+<div id="main-screen">
+    <div class="top-bar">
+        <h1>管理コンソール</h1>
+        <button onclick="doLogout()">ログアウト</button>
+    </div>
+    <div id="user-badge-area"></div>
+
+    <div class="tab-bar">
+        <button class="tab-btn active" id="tab-ops"     onclick="switchTab('ops')">操作</button>
+        <button class="tab-btn"        id="tab-pending" onclick="switchTab('pending')">承認待ち <span id="pending-cnt" style="display:none" class="pending-badge">0</span></button>
+        <button class="tab-btn"        id="tab-perms"   onclick="switchTab('perms')"  style="display:none">権限管理</button>
+        <button class="tab-btn"        id="tab-token"   onclick="switchTab('token')"  style="display:none">一時権限</button>
+        <button class="tab-btn"        id="tab-history" onclick="switchTab('history')" style="display:none">履歴</button>
+        <button class="tab-btn"        id="tab-usage"   onclick="switchTab('usage')"   style="display:none">使用状況</button>
+        <button class="tab-btn"        id="tab-games"   onclick="switchTab('games')"  style="display:none">ゲーム</button>
+    </div>
+
+    <!-- 操作タブ -->
+    <div class="tab-pane active" id="pane-ops">
+        <div class="section-label">現在の状態</div>
+        <div id="status-list">
+            <div class="status-row"><span class="status-name">hinata</span><span class="status-badge badge-loading" id="st-hinata">—</span></div>
+            <div class="status-row"><span class="status-name">haruki</span><span class="status-badge badge-loading" id="st-haruki">—</span></div>
+            <div class="status-row"><span class="status-name">yuuki</span><span class="status-badge badge-loading" id="st-yuuki">—</span></div>
+            <div class="status-row"><span class="status-name">haruyuki</span><span class="status-badge badge-loading" id="st-haruyuki">—</span></div>
+        </div>
+        <div class="section-label">対象を選択</div>
+        <div class="target-grid">
+            <div class="target-btn selected" id="tb-hinata"   onclick="toggleTarget('hinata')"><div class="tname">hinata</div><div class="tstatus" id="tb-st-hinata">—</div></div>
+            <div class="target-btn selected" id="tb-haruki"   onclick="toggleTarget('haruki')"><div class="tname">haruki</div><div class="tstatus" id="tb-st-haruki">—</div></div>
+            <div class="target-btn selected" id="tb-yuuki"    onclick="toggleTarget('yuuki')"><div class="tname">yuuki</div><div class="tstatus" id="tb-st-yuuki">—</div></div>
+            <div class="target-btn selected" id="tb-haruyuki" onclick="toggleTarget('haruyuki')"><div class="tname">haruyuki</div><div class="tstatus" id="tb-st-haruyuki">—</div></div>
+        </div>
+        <div class="section-label">操作</div>
+        <div class="op-grid" id="op-grid">
+            <div class="op-card red"    id="op-destroy"    onclick="handleOpClick('destroy')">
+                <div class="op-icon">💥</div><div class="op-title">破壊</div>
+                <div class="op-desc">ipadOSを黒画面にする</div>
+                <div class="approval-tag" id="tag-destroy" style="display:none">要承認</div>
+            </div>
+            <div class="op-card orange" id="op-lock"       onclick="handleOpClick('lock')">
+                <div class="op-icon">🔒</div><div class="op-title">時間ロック</div>
+                <div class="op-desc">指定時間ロックをかける</div>
+                <div class="approval-tag" id="tag-lock" style="display:none">要承認</div>
+            </div>
+            <div class="op-card green"  id="op-unlock"     onclick="handleOpClick('unlock')">
+                <div class="op-icon">🔓</div><div class="op-title">解除</div>
+                <div class="op-desc">破壊・ロックを全解除</div>
+                <div class="approval-tag" id="tag-unlock" style="display:none">要承認</div>
+            </div>
+            <div class="op-card blue"   id="op-notify"     onclick="handleOpClick('notify')">
+                <div class="op-icon">📨</div><div class="op-title">通知送信</div>
+                <div class="op-desc">24時間残る通知を送る</div>
+                <div class="approval-tag" id="tag-notify" style="display:none">要承認</div>
+            </div>
+            <div class="op-card purple" id="op-clearnotif" onclick="handleOpClick('clearnotif')">
+                <div class="op-icon">🗑️</div><div class="op-title">通知削除</div>
+                <div class="op-desc">送信済み通知を削除</div>
+                <div class="approval-tag" id="tag-clearnotif" style="display:none">要承認</div>
+            </div>
+        </div>
+        <div id="result-log"><h3>実行結果</h3><div id="log-items"></div></div>
+    </div>
+
+    <!-- 承認待ちタブ -->
+    <div class="tab-pane" id="pane-pending">
+        <div id="pending-list"><div style="color:#636366;font-size:14px;text-align:center;padding:40px 0;">承認待ちリクエストはありません</div></div>
+    </div>
+
+    <!-- 権限管理タブ -->
+    <div class="tab-pane" id="pane-perms">
+        <div class="info-box">hinataは最高管理者で固定です。他のユーザーの権限を変更できます。</div>
+        <div id="perm-list"></div>
+        <button class="btn btn-blue" style="margin-top:16px;" onclick="savePerms()">保存する</button>
+    </div>
+
+    <!-- 一時権限タブ -->
+    <div class="tab-pane" id="pane-token">
+        <div class="info-box">指定ユーザーに24時間だけ最高管理者権限を付与するトークンを発行します。このトークンをそのユーザーに渡してください。</div>
+        <label>対象ユーザー</label>
+        <select id="temp-target">
+            <option value="haruki">haruki</option>
+            <option value="yuuki">yuuki</option>
+            <option value="haruyuki">haruyuki</option>
+        </select>
+        <button class="btn btn-yellow" onclick="issueTempToken()">トークンを発行</button>
+        <div id="token-result" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- 履歴タブ -->
+    <div class="tab-pane" id="pane-history">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div class="section-label" style="margin:0;">操作履歴</div>
+            <button onclick="loadLogs()" style="background:#2c2c2e;border:none;color:#8e8e93;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;">更新</button>
+        </div>
+        <div id="log-filter" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="log-filter-btn active" onclick="setLogFilter('all',this)">すべて</button>
+            <button class="log-filter-btn" onclick="setLogFilter('destroy',this)">破壊</button>
+            <button class="log-filter-btn" onclick="setLogFilter('lock',this)">ロック</button>
+            <button class="log-filter-btn" onclick="setLogFilter('unlock',this)">解除</button>
+            <button class="log-filter-btn" onclick="setLogFilter('notify',this)">通知</button>
+            <button class="log-filter-btn" onclick="setLogFilter('setperms',this)">権限変更</button>
+            <button class="log-filter-btn" onclick="setLogFilter('approve',this)">承認/拒否</button>
+        </div>
+        <div id="history-list"><div style="color:#636366;font-size:14px;text-align:center;padding:40px 0;">履歴を読み込んでいます...</div></div>
+    </div>
+
+    <!-- 使用状況タブ（supreme only） -->
+    <div class="tab-pane" id="pane-usage">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="section-label" style="margin:0;">スクリーンタイム</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <select id="usage-day-select" style="background:#2c2c2e;border:none;color:#fff;border-radius:6px;padding:5px 8px;font-size:12px;"></select>
+                <button onclick="loadUsage()" style="background:#2c2c2e;border:none;color:#8e8e93;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;">更新</button>
+            </div>
+        </div>
+        <div id="usage-list"><div style="color:#636366;font-size:14px;text-align:center;padding:40px 0;">読み込み中...</div></div>
+    </div>
+
+
+    <!-- ゲームランキングタブ（supreme only） -->
+    <div class="tab-pane" id="pane-games">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="section-label" style="margin:0;">ゲームランキング</div>
+            <button onclick="loadGamesRanking()" style="background:#2c2c2e;border:none;color:#8e8e93;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;">更新</button>
+        </div>
+        <!-- テトリス -->
+        <div style="background:#1c1c1e;border-radius:14px;padding:14px;margin-bottom:12px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:12px;">🧱 テトリス 週間ランキング</div>
+            <div id="games-tetris" style="font-size:13px;color:#636366;text-align:center;padding:20px 0;">読み込み中...</div>
+        </div>
+        <!-- Paper.io クラウン -->
+        <div style="background:#1c1c1e;border-radius:14px;padding:14px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:12px;">🗺 現在のクラウン保持者</div>
+            <div id="games-crown" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="background:#2c2c2e;border-radius:10px;padding:10px;">
+                    <div style="font-size:10px;color:#636366;margin-bottom:4px;">テトリス</div>
+                    <div id="crown-tetris" style="font-size:14px;font-weight:700;color:#ffd60a;">—</div>
+                </div>
+                <div style="background:#2c2c2e;border-radius:10px;padding:10px;">
+                    <div style="font-size:10px;color:#636366;margin-bottom:4px;">Paper.io</div>
+                    <div id="crown-paper" style="font-size:14px;font-weight:700;color:#ffd60a;">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<!-- モーダル：破壊 -->
+<div class="modal-overlay" id="modal-destroy">
+<div class="modal">
+    <div class="modal-close" onclick="closeModal('modal-destroy')">×</div>
+    <h2>💥 破壊</h2>
+    <p id="modal-destroy-desc">選択した相手のipadOSを黒画面にします。</p>
+    <button class="btn btn-red" id="modal-destroy-btn" onclick="execAction('destroy')">実行する</button>
+    <button class="btn btn-gray" style="margin-top:8px;" onclick="closeModal('modal-destroy')">キャンセル</button>
+</div></div>
+
+<!-- モーダル：時間ロック -->
+<div class="modal-overlay" id="modal-lock">
+<div class="modal">
+    <div class="modal-close" onclick="closeModal('modal-lock')">×</div>
+    <h2>🔒 時間ロック</h2>
+    <p id="modal-lock-desc">指定した時間だけパスコード入力をロックします。</p>
+    <div class="preset-grid">
+        <button class="preset-btn" onclick="setLockPreset(5,this)">5分</button>
+        <button class="preset-btn" onclick="setLockPreset(10,this)">10分</button>
+        <button class="preset-btn" onclick="setLockPreset(30,this)">30分</button>
+        <button class="preset-btn" onclick="setLockPreset(60,this)">1時間</button>
+        <button class="preset-btn" onclick="setLockPreset(180,this)">3時間</button>
+        <button class="preset-btn" onclick="setLockPreset(720,this)">12時間</button>
+        <button class="preset-btn" onclick="setLockPreset(1440,this)">24時間</button>
+    </div>
+    <label>カスタム（分）</label>
+    <input type="number" id="lock-minutes" placeholder="例：45" min="1" max="10080">
+    <button class="btn btn-orange" id="modal-lock-btn" onclick="execAction('lock')">ロックする</button>
+    <button class="btn btn-gray" style="margin-top:8px;" onclick="closeModal('modal-lock')">キャンセル</button>
+</div></div>
+
+<!-- モーダル：解除 -->
+<div class="modal-overlay" id="modal-unlock">
+<div class="modal">
+    <div class="modal-close" onclick="closeModal('modal-unlock')">×</div>
+    <h2>🔓 解除</h2>
+    <p id="modal-unlock-desc">選択した相手の破壊・ロック・失敗カウントを全てリセットします。</p>
+    <button class="btn btn-green" id="modal-unlock-btn" onclick="execAction('unlock')">解除する</button>
+    <button class="btn btn-gray" style="margin-top:8px;" onclick="closeModal('modal-unlock')">キャンセル</button>
+</div></div>
+
+<!-- モーダル：通知送信 -->
+<div class="modal-overlay" id="modal-notify">
+<div class="modal">
+    <div class="modal-close" onclick="closeModal('modal-notify')">×</div>
+    <h2>📨 通知送信</h2>
+    <p id="modal-notify-desc">選択した相手のロック画面に24時間残るメッセージを送ります。</p>
+    <label>メッセージ（最大200文字）</label>
+    <textarea id="notify-msg" rows="4" placeholder="メッセージを入力..." maxlength="200"></textarea>
+    <div id="notify-chars" style="font-size:11px;color:#636366;text-align:right;margin-top:-8px;margin-bottom:12px;">0 / 200</div>
+    <button class="btn btn-blue" id="modal-notify-btn" onclick="execAction('notify')">送信する</button>
+    <button class="btn btn-gray" style="margin-top:8px;" onclick="closeModal('modal-notify')">キャンセル</button>
+</div></div>
+
+<!-- モーダル：通知削除 -->
+<div class="modal-overlay" id="modal-clearnotif">
+<div class="modal">
+    <div class="modal-close" onclick="closeModal('modal-clearnotif')">×</div>
+    <h2>🗑️ 通知削除</h2>
+    <p id="modal-clearnotif-desc">選択した相手に送信済みの管理者通知を削除します。</p>
+    <button class="btn btn-purple" id="modal-clearnotif-btn" onclick="execAction('clearnotif')">削除する</button>
+    <button class="btn btn-gray" style="margin-top:8px;" onclick="closeModal('modal-clearnotif')">キャンセル</button>
+</div></div>
+
+<script>
+const WORKERS = {
+    hinata:   "https://hinatakumagaiworkerjsjagdyufr5t62.kumakumakuumakuuma.workers.dev/",
+    haruki:   "https://harukimatsukawaworkerjsgachideaho.kumakumakuumakuuma.workers.dev/",
+    yuuki:    "https://yuukitokudaworkerjsgachideiiyatsu.kumakumakuumakuuma.workers.dev/",
+    haruyuki: "https://haruyukikawanoworkerjsrakettokowasu.kumakumakuumakuuma.workers.dev/",
+};
+const CENTRAL = WORKERS.hinata; // 権限・承認の中央管理
+
+let SESSION = { code:"", user:"", level:"", tempSupreme:false };
+const selected = { hinata:true, haruki:true, yuuki:true, haruyuki:true };
+
+// ─── ユーティリティ ───────────────────────────────────────
+function levelLabel(lv) {
+    return {supreme:"最高管理者",senior:"上級管理者",general:"一般管理者",none:"権限なし"}[lv]||lv;
+}
+function levelBadgeClass(lv, temp) {
+    if (temp) return "badge-temp";
+    return {supreme:"badge-supreme",senior:"badge-senior",general:"badge-general",none:"badge-none"}[lv]||"badge-none";
+}
+function actionLabel(a) {
+    return {destroy:"破壊",lock:"時間ロック",unlock:"解除",notify:"通知送信",clearnotif:"通知削除"}[a]||a;
+}
+function fmtTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    return d.toLocaleDateString("ja-JP") + " " + d.toLocaleTimeString("ja-JP");
+}
+
+// ─── 権限ロジック ─────────────────────────────────────────
+function getOpPermission(action, myLevel) {
+    if (myLevel === "supreme") return { allowed:true, needsApproval:false };
+    if (SESSION.user === "haruki") return { allowed:true, needsApproval:false };
+    if (myLevel === "senior") {
+        if (action === "destroy" || action === "lock")
+            return { allowed:true, needsApproval:true, approverLevels:["supreme"] };
+        return { allowed:true, needsApproval:false };
+    }
+    if (myLevel === "general") {
+        if (action === "destroy" || action === "lock")
+            return { allowed:true, needsApproval:true, approverLevels:["supreme"] };
+        return { allowed:true, needsApproval:true, approverLevels:["supreme","senior"] };
+    }
+    return { allowed:false };
+}
+
+// ─── ログイン ─────────────────────────────────────────────
+async function doLogin() {
+    const code = document.getElementById("login-code").value.trim();
+    const msg  = document.getElementById("login-msg");
+    const btn  = document.getElementById("login-btn");
+    if (!code) return;
+    btn.disabled = true;
+    msg.textContent = "確認中..."; msg.style.color = "#636366";
+    try {
+        const data = await fetch(CENTRAL + "?action=authcheck&code=" + encodeURIComponent(code)).then(r=>r.json());
+        if (!data.ok) {
+            msg.textContent = "コードが違います。"; msg.style.color = "#ff3b30";
+            document.getElementById("login-code").value = "";
+            btn.disabled = false; return;
+        }
+        SESSION = { code, user:data.user, level:data.level, tempSupreme:data.tempSupreme };
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("main-screen").style.display  = "block";
+        setupUI(); loadAllStatus(); loadPending(); startAutoRefresh();
+    } catch(e) {
+        msg.textContent = "通信エラーです。"; msg.style.color = "#ff3b30"; btn.disabled = false;
+    }
+}
+function doLogout() {
+    stopAutoRefresh();
+    SESSION = { code:"", user:"", level:"", tempSupreme:false };
+    document.getElementById("login-screen").style.display = "flex";
+    document.getElementById("main-screen").style.display  = "none";
+    document.getElementById("login-code").value = "";
+    document.getElementById("login-msg").textContent = "";
+    document.getElementById("login-btn").disabled = false;
+}
+document.getElementById("login-code").addEventListener("keydown", e => { if(e.key==="Enter") doLogin(); });
+
+// ─── UI設定 ───────────────────────────────────────────────
+function setupUI() {
+    const {user, level, tempSupreme} = SESSION;
+    let labelText = user + " — " + levelLabel(level);
+    if (tempSupreme) labelText += "（24時間限定）";
+    document.getElementById("user-badge-area").innerHTML =
+        `<div class="user-badge ${levelBadgeClass(level,tempSupreme)}">${labelText}</div>`;
+
+    if (level === "supreme") {
+        document.getElementById("tab-perms").style.display = "";
+        document.getElementById("tab-token").style.display = "";
+        document.getElementById("tab-history").style.display = "";
+        document.getElementById("tab-usage").style.display = "";
+        document.getElementById("tab-games").style.display = "";
+        renderPermList();
+    }
+    if (user === "haruki") {
+        document.getElementById("tab-pending").style.display = "";
+        document.getElementById("tab-usage").style.display = "";
+        document.getElementById("tab-games").style.display = "";
+    }
+    if (level === "none") {
+        document.getElementById("op-grid").innerHTML =
+            '<div style="color:#636366;font-size:13px;padding:20px 0;grid-column:1/-1;">管理操作の権限がありません。</div>';
+        return;
+    }
+    ["destroy","lock","unlock","notify","clearnotif"].forEach(op => {
+        const perm = getOpPermission(op, level);
+        if (!perm.allowed) document.getElementById("op-"+op).classList.add("disabled");
+        if (perm.needsApproval) document.getElementById("tag-"+op).style.display = "inline-block";
+    });
+}
+
+// ─── タブ ─────────────────────────────────────────────────
+function switchTab(tab) {
+    ["ops","pending","perms","token","history","usage","games"].forEach(t => {
+        document.getElementById("tab-"+t)?.classList.toggle("active", t===tab);
+        document.getElementById("pane-"+t)?.classList.toggle("active", t===tab);
+    });
+    if (tab==="pending") loadPending();
+    if (tab==="perms")   renderPermList();
+    if (tab==="history") loadLogs();
+    if (tab==="usage")   loadUsage();
+    if (tab==="games")   loadGamesRanking();
+}
+
+// ─── 対象選択 ─────────────────────────────────────────────
+function toggleTarget(name) {
+    selected[name] = !selected[name];
+    document.getElementById("tb-"+name).classList.toggle("selected", selected[name]);
+}
+function getTargets() { return Object.keys(selected).filter(n=>selected[n]); }
+
+// ─── 自動更新 ─────────────────────────────────────────────
+let _timer = null;
+function startAutoRefresh() {
+    if (_timer) return;
+    _timer = setInterval(() => { loadAllStatus(); loadPending(); }, 5000);
+}
+function stopAutoRefresh() { clearInterval(_timer); _timer = null; }
+
+async function loadAllStatus() {
+    for (const name of Object.keys(WORKERS)) {
+        const el   = document.getElementById("st-"+name);
+        const tbEl = document.getElementById("tb-st-"+name);
+        try {
+            const data = await fetch(WORKERS[name]+"?action=get").then(r=>r.json());
+            let label, cls;
+            if (data.destroyed) { label="破壊"; cls="badge-destroyed"; }
+            else if (data.lockUntil && data.lockUntil>Date.now()) {
+                const rem=Math.ceil((data.lockUntil-Date.now())/60000);
+                label=`ロック残${rem}分`; cls="badge-locked";
+            } else { label="正常"; cls="badge-normal"; }
+            el.className="status-badge "+cls; el.textContent=label;
+            if(tbEl) tbEl.textContent=label;
+        } catch { el.className="status-badge badge-loading"; el.textContent="—"; }
+    }
+}
+
+// ─── モーダル ─────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add("show"); }
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+document.querySelectorAll(".modal-overlay").forEach(el => {
+    el.addEventListener("click", e => { if(e.target===el) el.classList.remove("show"); });
+});
+function setLockPreset(min, btn) {
+    document.getElementById("lock-minutes").value = min;
+    document.querySelectorAll(".preset-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+}
+document.getElementById("notify-msg").addEventListener("input", function() {
+    document.getElementById("notify-chars").textContent = this.value.length+" / 200";
+});
+
+// ─── 操作クリック ─────────────────────────────────────────
+function handleOpClick(action) {
+    const perm = getOpPermission(action, SESSION.level);
+    if (!perm.allowed) { addLog("この操作を行う権限がありません","err"); return; }
+    if (perm.needsApproval) {
+        const approversText = perm.approverLevels.map(levelLabel).join("または");
+        document.getElementById("modal-"+action+"-desc").textContent =
+            `承認リクエストを${approversText}に送信します。承認後に実行されます。`;
+        document.getElementById("modal-"+action+"-btn").textContent = "承認リクエストを送る";
+    } else {
+        const defaults = {
+            destroy:"選択した相手のipadOSを黒画面にします。",
+            lock:"指定した時間だけパスコード入力をロックします。",
+            unlock:"選択した相手の破壊・ロック・失敗カウントを全てリセットします。",
+            notify:"選択した相手のロック画面に24時間残るメッセージを送ります。",
+            clearnotif:"選択した相手に送信済みの管理者通知を削除します。",
+        };
+        document.getElementById("modal-"+action+"-desc").textContent = defaults[action];
+        const btns = {destroy:"実行する",lock:"ロックする",unlock:"解除する",notify:"送信する",clearnotif:"削除する"};
+        document.getElementById("modal-"+action+"-btn").textContent = btns[action];
+    }
+    openModal("modal-"+action);
+}
+
+// ─── 実行 ─────────────────────────────────────────────────
+async function execAction(action) {
+    const targets = getTargets();
+    if (!targets.length) { addLog("対象を1つ以上選択してください","err"); return; }
+    document.querySelectorAll(".modal-overlay").forEach(el=>el.classList.remove("show"));
+
+    let params = {};
+    if (action==="lock") {
+        const min = parseInt(document.getElementById("lock-minutes").value||"0");
+        if (!min||min<1) { addLog("ロック時間を入力してください","err"); return; }
+        params.minutes = min;
+    }
+    if (action==="notify") {
+        const msg = document.getElementById("notify-msg").value.trim();
+        if (!msg) { addLog("メッセージを入力してください","err"); return; }
+        params.message = msg;
+    }
+
+    const perm = getOpPermission(action, SESSION.level);
+
+    if (perm.needsApproval) {
+        addLog(`【${actionLabel(action)}】承認リクエスト送信中...`,"info");
+        try {
+            const data = await fetch(CENTRAL+"?action=addpending",{
+                method:"POST", headers:{"Content-Type":"application/json"},
+                body: JSON.stringify({code:SESSION.code, pendingAction:action, targets, params}),
+            }).then(r=>r.json());
+            if (data.ok) {
+                const approvers = perm.approverLevels.map(levelLabel).join("または");
+                addLog(`✅ 承認リクエストを送信しました（${approvers}の承認待ち）`,"ok");
+                loadPending(); switchTab("pending");
+            } else {
+                addLog("❌ リクエスト送信失敗: "+(data.error||""),"err");
+            }
+        } catch { addLog("❌ 通信エラー","err"); }
+        return;
+    }
+
+    // 直接実行
+    addLog(`【${actionLabel(action)}】実行中... (対象: ${targets.join("・")})`,"info");
+
+    // harukiは各workerに直接POST
+    if (SESSION.user === "haruki") {
+        const harukiResults = await Promise.all(targets.map(async name => {
+            try {
+                const data = await fetch(WORKERS[name]+"?action="+action, {
+                    method:"POST", headers:{"Content-Type":"application/json"},
+                    body: JSON.stringify({code:SESSION.code, key:SESSION.code, ...params}),
+                }).then(r=>r.json());
+                return {name, ok:data.ok===true, data};
+            } catch(e) { return {name, ok:false, data:{error:e.message}}; }
+        }));
+        harukiResults.forEach(r => {
+            let detail = "";
+            if (action==="lock" && r.data.lockUntil)
+                detail = " → "+new Date(r.data.lockUntil).toLocaleTimeString("ja-JP")+"まで";
+            addLog(r.ok ? `✅ ${r.name}: 成功${detail}` : `❌ ${r.name}: 失敗 (${r.data&&r.data.error||'unknown'})`, r.ok?"ok":"err");
+        });
+        await loadAllStatus();
+        return;
+    }
+
+    const results = await Promise.all(targets.map(async name => {
+        try {
+            let data;
+            if (SESSION.tempSupreme) {
+                // 一時トークン保持者はCENTRAL経由でプロキシ
+                const _res1 = await fetch(CENTRAL+"?action=proxyop",{
+                    method:"POST", headers:{"Content-Type":"application/json"},
+                    body: JSON.stringify({code:SESSION.code, targetUser:name, proxyAction:action, params}),
+                });
+                const _txt1 = await _res1.text();
+                try { data = JSON.parse(_txt1); } catch { data = {ok:false, error:"Worker未対応(proxyop): "+_txt1.slice(0,60)}; }
+            } else {
+                data = await fetch(WORKERS[name]+"?action="+action,{
+                    method:"POST", headers:{"Content-Type":"application/json"},
+                    body: JSON.stringify({code:SESSION.code, key:SESSION.code, ...params}),
+                }).then(r=>r.json());
+            }
+            return {name, ok:data.ok===true, data};
+        } catch(e) { return {name, ok:false, data:{error: e.message||'network'}}; }
+    }));
+    const succeeded = results.filter(r=>r.ok).map(r=>r.name);
+    results.forEach(r => {
+        let detail = "";
+        if (action==="lock" && r.data.lockUntil)
+            detail = " → "+new Date(r.data.lockUntil).toLocaleTimeString("ja-JP")+"まで";
+        addLog(r.ok ? `✅ ${r.name}: 成功${detail}` : `❌ ${r.name}: 失敗${r.data&&r.data.error?' ('+r.data.error+')':''}`, r.ok?"ok":"err");
+    });
+    // 成功した操作をCENTRALにログ送信
+    if (succeeded.length > 0 && SESSION.user !== "haruki") {
+        fetch(CENTRAL+"?action=addlog",{
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ code:SESSION.code, actor:SESSION.user, actorLevel:SESSION.level, logAction:action, targets:succeeded, params }),
+        }).catch(()=>{});
+    }
+    if (action==="notify") {
+        document.getElementById("notify-msg").value="";
+        document.getElementById("notify-chars").textContent="0 / 200";
+    }
+    await loadAllStatus();
+}
+
+// ─── 承認待ち ─────────────────────────────────────────────
+async function loadPending() {
+    if (!SESSION.code) return;
+    try {
+        const data = await fetch(CENTRAL+"?action=getpending&code="+encodeURIComponent(SESSION.code)).then(r=>r.json());
+        if (!data.ok) return;
+        const pendingItems = (data.pending||[]).filter(p=>p.status==="pending");
+        const cnt = document.getElementById("pending-cnt");
+        cnt.style.display = pendingItems.length ? "inline-block" : "none";
+        cnt.textContent = pendingItems.length;
+        renderPendingList(data.pending||[]);
+    } catch {}
+}
+
+function renderPendingList(pending) {
+    const list = document.getElementById("pending-list");
+    if (!pending.length) {
+        list.innerHTML = '<div style="color:#636366;font-size:14px;text-align:center;padding:40px 0;">承認待ちリクエストはありません</div>';
+        return;
+    }
+    const canApprove = SESSION.level==="supreme" || SESSION.level==="senior";
+    list.innerHTML = pending.map(req => {
+        const isPending = req.status==="pending";
+        // seniorはdestroy/lockの承認不可（最高管理者のみ承認可）
+        const canApproveThis = canApprove && isPending &&
+            !(SESSION.level==="senior" && (req.action==="destroy"||req.action==="lock"));
+
+        const resolvedHtml = !isPending ? `<div class="pending-resolved ${req.status==='approved'?'resolved-approved':'resolved-rejected'}">
+            ${req.status==='approved'?'✅ 承認済み':'❌ 拒否済み'} — ${req.resolvedBy} (${fmtTime(req.resolvedAt)})
+        </div>` : "";
+        const btnsHtml = canApproveThis ? `<div class="pending-btns">
+            <button class="btn-approve" onclick="resolveRequest('${req.id}',true)">✅ 承認</button>
+            <button class="btn-reject"  onclick="resolveRequest('${req.id}',false)">❌ 拒否</button>
+        </div>` : "";
+        const extra = [
+            req.params.minutes ? `${req.params.minutes}分` : "",
+            req.params.message ? `"${req.params.message.slice(0,30)}${req.params.message.length>30?"…":""}"` : "",
+        ].filter(Boolean).join("  /  ");
+
+        return `<div class="pending-card">
+            <div class="pending-header">
+                <span class="pending-requester">${req.requester} <span style="font-size:11px;color:#636366;">(${levelLabel(req.requesterLevel)})</span></span>
+                <span class="pending-action">${actionLabel(req.action)}</span>
+            </div>
+            <div class="pending-targets">対象: ${req.targets.join("・")}${extra?" / "+extra:""}</div>
+            <div class="pending-ts">${fmtTime(req.ts)}</div>
+            ${resolvedHtml}${btnsHtml}
+        </div>`;
+    }).join("");
+}
+
+async function resolveRequest(id, approved) {
+    addLog(`リクエストを${approved?'承認':'拒否'}しています...`,"info");
+    try {
+        const data = await fetch(CENTRAL+"?action=resolvepending",{
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({code:SESSION.code, id, approved}),
+        }).then(r=>r.json());
+        if (!data.ok) { addLog("❌ 失敗: "+(data.error||""),"err"); return; }
+        addLog(`✅ リクエストを${approved?'承認':'拒否'}しました`,"ok");
+        if (approved) {
+            const req = data.request;
+            addLog(`【${actionLabel(req.action)}】実行中... (対象: ${req.targets.join("・")})`,"info");
+            const results = await Promise.all(req.targets.map(async name => {
+                try {
+                    let d;
+                    if (SESSION.tempSupreme) {
+                        const _res2 = await fetch(CENTRAL+"?action=proxyop",{
+                            method:"POST", headers:{"Content-Type":"application/json"},
+                            body: JSON.stringify({code:SESSION.code, targetUser:name, proxyAction:req.action, params:req.params}),
+                        });
+                        const _txt2 = await _res2.text();
+                        try { d = JSON.parse(_txt2); } catch { d = {ok:false, error:"Worker未対応(proxyop): "+_txt2.slice(0,60)}; }
+                    } else {
+                        d = await fetch(WORKERS[name]+"?action="+req.action,{
+                            method:"POST", headers:{"Content-Type":"application/json"},
+                            body: JSON.stringify({code:SESSION.code, key:SESSION.code, ...req.params}),
+                        }).then(r=>r.json());
+                    }
+                    return {name, ok:d.ok};
+                } catch { return {name, ok:false}; }
+            }));
+            const succeeded2 = results.filter(r=>r.ok).map(r=>r.name);
+            results.forEach(r => addLog(r.ok?`✅ ${r.name}: 成功`:`❌ ${r.name}: 失敗`, r.ok?"ok":"err"));
+            // 承認後実行もCENTRALにログ（承認者が実行）
+            if (succeeded2.length > 0) {
+                fetch(CENTRAL+"?action=addlog",{
+                    method:"POST", headers:{"Content-Type":"application/json"},
+                    body: JSON.stringify({ code:SESSION.code, actor:SESSION.user, actorLevel:SESSION.level, logAction:req.action, targets:succeeded2, params:req.params }),
+                }).catch(()=>{});
+            }
+            await loadAllStatus();
+            switchTab("ops");
+        }
+        loadPending();
+    } catch { addLog("❌ 通信エラー","err"); }
+}
+
+// ─── 権限管理 ─────────────────────────────────────────────
+let currentPerms = {};
+async function renderPermList() {
+    try {
+        currentPerms = await fetch(CENTRAL+"?action=getperms").then(r=>r.json());
+        const list = document.getElementById("perm-list");
+        list.innerHTML = "";
+        Object.entries(currentPerms).forEach(([user, level]) => {
+            const row = document.createElement("div");
+            row.className = "perm-row";
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "perm-name";
+            nameSpan.textContent = user;
+            const sel = document.createElement("select");
+            sel.className = "perm-select";
+            sel.id = "perm-" + user;
+            sel.disabled = (user === "hinata");
+            [["supreme","最高管理者"],["senior","上級管理者"],["general","一般管理者"],["none","権限なし"]].forEach(([val,label]) => {
+                const opt = document.createElement("option");
+                opt.value = val; opt.textContent = label;
+                if (level === val) opt.selected = true;
+                sel.appendChild(opt);
+            });
+            sel.addEventListener("change", function() { currentPerms[user] = this.value; });
+            row.appendChild(nameSpan);
+            row.appendChild(sel);
+            list.appendChild(row);
+        });
+    } catch(e) { addLog("権限取得失敗: "+e.message,"err"); }
+}
+async function savePerms() {
+    if (SESSION.level!=="supreme") return;
+    addLog("権限を保存中...","info");
+    try {
+        // 順番に送信してKVの競合を防ぐ
+        const targets = Object.entries(currentPerms).filter(([u])=>u!=="hinata");
+        let allOk = true;
+        for (const [target, level] of targets) {
+            const res = await fetch(CENTRAL+"?action=setperms",{
+                method:"POST", headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({code:SESSION.code, target, level}),
+            });
+            const data = await res.json();
+            if (!data.ok) { addLog("❌ "+target+"の保存失敗: "+(data.error||""),"err"); allOk=false; }
+        }
+        if (allOk) addLog("✅ 権限を保存しました","ok");
+        await renderPermList();
+    } catch(e) { addLog("❌ 通信エラー: "+e.message,"err"); }
+}
+
+// ─── 一時トークン ─────────────────────────────────────────
+async function issueTempToken() {
+    const forUser = document.getElementById("temp-target").value;
+    const result  = document.getElementById("token-result");
+    result.innerHTML = '<div style="color:#636366;font-size:13px;">発行中...</div>';
+    try {
+        const data = await fetch(CENTRAL+"?action=issuetemptoken",{
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({code:SESSION.code, forUser}),
+        }).then(r=>r.json());
+        if (data.ok) {
+            const exp = new Date(data.expiresAt).toLocaleString("ja-JP");
+            result.innerHTML = `<div style="background:#1c1c1e;border-radius:12px;padding:16px;">
+                <div style="font-size:12px;color:#636366;margin-bottom:8px;">対象: <b style="color:#fff">${forUser}</b> / 有効期限: ${exp}</div>
+                <div style="background:#0d0d14;border-radius:8px;padding:10px;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+                  <span id="tmp-tok-val" style="flex:1;font-size:12px;font-family:monospace;color:#ffd60a;word-break:break-all;">${data.token}</span>
+                  <button onclick="navigator.clipboard.writeText(document.getElementById('tmp-tok-val').textContent).then(()=>{this.textContent='✅';setTimeout(()=>this.textContent='コピー',1500)})" style="background:#2c2c2e;border:none;color:#fff;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;white-space:nowrap;">コピー</button>
+                </div>
+                <div style="font-size:12px;color:#8e8e93;line-height:1.6;">${forUser}にこのトークンを渡してください。<br>emergency.htmlのログイン画面でそのまま貼り付けると<br>24時間、最高管理者として操作できます。</div>
+            </div>`;
+            addLog(`✅ ${forUser}に一時トークンを発行しました（${exp}まで有効）`,"ok");
+        } else {
+            result.innerHTML = `<div style="color:#ff3b30;font-size:13px;">失敗: ${data.error||""}</div>`;
+        }
+    } catch { result.innerHTML='<div style="color:#ff3b30;font-size:13px;">通信エラー</div>'; }
+}
+
+// ─── ゲームランキング ──────────────────────────────────────
+async function loadGamesRanking() {
+    // テトリス
+    const tetEl = document.getElementById('games-tetris');
+    const crTetEl = document.getElementById('crown-tetris');
+    const crPapEl = document.getElementById('crown-paper');
+    try {
+        const d = await fetch(CENTRAL+"?action=gettetrisranking").then(r=>r.json());
+        if (d.ok && tetEl) {
+            const medals = ['👑','🥈','🥉'];
+            const colors = {hinata:'#007aff',haruki:'#34c759',yuuki:'#af52de',haruyuki:'#ff9500'};
+            tetEl.innerHTML = `<div style="font-size:11px;color:#636366;margin-bottom:10px;">${d.week}</div>` +
+            (d.scores.length===0 ? '<div style="color:#636366;">スコアなし</div>' :
+            d.scores.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #2c2c2e;">
+                <span style="font-size:16px;min-width:24px">${medals[i]||''}</span>
+                <span style="flex:1;font-size:13px;color:${colors[s.user]||'#fff'};font-weight:600">${s.user}</span>
+                <span style="font-size:13px;color:#8e8e93">${s.score.toLocaleString()}点</span>
+            </div>`).join('') +
+            (d.scores.length>=2?`<div style="margin-top:8px;font-size:11px;color:#ff9500;">⚠️ 最下位 ${d.scores[d.scores.length-1].user} → 次の週のリセット時に24時間ロック</div>`:''));
+        }
+        const cd = await fetch(CENTRAL+"?action=getcrown").then(r=>r.json());
+        if (cd.ok) {
+            if(crTetEl) crTetEl.textContent = cd.tetris ? `👑 ${cd.tetris.user}` : '—';
+            if(crPapEl) crPapEl.textContent = cd.paper ? `👑 ${cd.paper.user}` : '—';
+        }
+    } catch(e) {
+        if(tetEl) tetEl.innerHTML = '<div style="color:#ff3b30;font-size:12px;">取得失敗</div>';
+    }
+}
+
+// ─── スクリーンタイム（使用状況）────────────────────────────
+let _usageData = {};
+let _selectedUsageDay = "";
+
+async function loadUsage() {
+    const list = document.getElementById("usage-list");
+    if (!list) return;
+    list.innerHTML = '<div style="color:#636366;font-size:14px;text-align:center;padding:30px 0;">読み込み中...</div>';
+    _usageData = {};
+    await Promise.all(Object.entries(WORKERS).map(async ([name, url]) => {
+        try {
+            const data = await fetch(url + "?action=getscreentime").then(r=>r.json());
+            if (data.ok) _usageData[name] = data;
+        } catch {}
+    }));
+
+    // 全ユーザーの日付を集めて選択肢を作る
+    const daySet = new Set();
+    Object.values(_usageData).forEach(d => Object.keys(d.days||{}).forEach(k => daySet.add(k)));
+    const today = new Date().toISOString().slice(0,10);
+    daySet.add(today);
+    const days = Array.from(daySet).sort().reverse();
+
+    const sel = document.getElementById("usage-day-select");
+    if (sel) {
+        sel.innerHTML = "";
+        days.forEach(d => {
+            const opt = document.createElement("option");
+            opt.value = d; opt.textContent = d + (d===today?" (今日)":"");
+            sel.appendChild(opt);
+        });
+        if (!_selectedUsageDay || !daySet.has(_selectedUsageDay)) _selectedUsageDay = days[0];
+        sel.value = _selectedUsageDay;
+        sel.onchange = function() { _selectedUsageDay = this.value; renderUsage(); };
+    }
+    renderUsage();
+}
+
+function renderUsage() {
+    const list = document.getElementById("usage-list");
+    if (!list) return;
+    const day = _selectedUsageDay;
+
+    list.innerHTML = Object.entries(WORKERS).map(([name]) => {
+        const d = _usageData[name];
+        if (!d) return `<div class="usage-card"><div class="usage-header"><span class="usage-name">${name}</span><span class="usage-stat">データなし</span></div></div>`;
+
+        const hourly = (d.days && d.days[day]) ? d.days[day] : new Array(24).fill(0);
+        const totalMin = hourly.reduce((a,b)=>a+b,0);
+        const totalStr = Math.floor(totalMin/60)+"時間"+( totalMin%60)+"分";
+        const ll = d.lastLogin ? new Date(d.lastLogin).toLocaleString("ja-JP") : "なし";
+        const launches = d.launchCount || 0;
+        const canvasId = "usage-canvas-"+name;
+
+        return `<div class="usage-card">
+            <div class="usage-header">
+                <span class="usage-name">${name}</span>
+                <span class="usage-stat">合計 ${totalStr}</span>
+            </div>
+            <canvas id="${canvasId}" width="460" height="80" class="usage-canvas"></canvas>
+            <div class="usage-meta">
+                <div class="usage-meta-item">
+                    <div class="usage-meta-label">立ち上げ回数</div>
+                    <div class="usage-meta-value">${launches} 回</div>
+                </div>
+                <div class="usage-meta-item">
+                    <div class="usage-meta-label">最終ログイン</div>
+                    <div class="usage-meta-value" style="font-size:11px;">${ll}</div>
+                </div>
+            </div>
+        </div>`;
+    }).join("");
+
+    // canvas描画
+    const colors = { hinata:"#007aff", haruki:"#34c759", yuuki:"#af52de", haruyuki:"#ff9500" };
+    Object.entries(WORKERS).forEach(([name]) => {
+        const d = _usageData[name];
+        const hourly = (d && d.days && d.days[day]) ? d.days[day] : new Array(24).fill(0);
+        drawUsageChart("usage-canvas-"+name, hourly, colors[name]||"#007aff");
+    });
+}
+
+function drawUsageChart(canvasId, data, color) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    const max = Math.max(...data) || 1;
+    const barW = Math.floor(w / 24);
+    const padB = 16;
+    const nowH = new Date().getHours();
+    for (let i = 0; i < 24; i++) {
+        const val = data[i] || 0;
+        const barH = Math.round((val / max) * (h - padB - 4));
+        const x = i * barW + 1;
+        const y = h - padB - barH;
+        ctx.fillStyle = i === nowH ? "#ffd60a" : color;
+        ctx.globalAlpha = i === nowH ? 1.0 : 0.75;
+        if (barH > 0) {
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x, y, barW-2, barH, [2,2,0,0]);
+            else { ctx.rect(x, y, barW-2, barH); }
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1.0;
+        if (i===0||i===6||i===12||i===18||i===23) {
+            ctx.fillStyle = "#636366";
+            ctx.font = "9px -apple-system,sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(i+"時", x + (barW-2)/2, h - 2);
+        }
+    }
+}
+
+// ─── 操作履歴 ─────────────────────────────────────────────
+let _allLogs = [];
+let _logFilter = "all";
+
+async function loadLogs() {
+    const list = document.getElementById("history-list");
+    if (!list) return;
+    list.innerHTML = '<div style="color:#636366;font-size:14px;text-align:center;padding:30px 0;">読み込み中...</div>';
+    try {
+        const data = await fetch(CENTRAL+"?action=getlogs&code="+encodeURIComponent(SESSION.code)).then(r=>r.json());
+        if (!data.ok) { list.innerHTML='<div style="color:#ff3b30;font-size:13px;text-align:center;padding:30px 0;">取得失敗</div>'; return; }
+        _allLogs = data.logs || [];
+        renderLogs();
+    } catch(e) {
+        list.innerHTML = '<div style="color:#ff3b30;font-size:13px;text-align:center;padding:30px 0;">通信エラー</div>';
+    }
+}
+
+function setLogFilter(filter, btn) {
+    _logFilter = filter;
+    document.querySelectorAll(".log-filter-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    renderLogs();
+}
+
+function renderLogs() {
+    const list = document.getElementById("history-list");
+    if (!list) return;
+    const filtered = _logFilter === "all"
+        ? _allLogs
+        : _allLogs.filter(l => {
+            if (_logFilter === "approve") return l.action === "approve" || l.action === "reject";
+            return l.action === _logFilter;
+        });
+
+    if (!filtered.length) {
+        list.innerHTML = '<div style="color:#636366;font-size:14px;text-align:center;padding:40px 0;">該当する履歴がありません</div>';
+        return;
+    }
+
+    const actionJa = { destroy:"破壊", lock:"ロック", unlock:"解除", notify:"通知送信", clearnotif:"通知削除", setperms:"権限変更", approve:"承認", reject:"拒否", issuetemptoken:"一時権限発行" };
+    const actionCls = { destroy:"ha-destroy", lock:"ha-lock", unlock:"ha-unlock", notify:"ha-notify", clearnotif:"ha-clearnotif", setperms:"ha-setperms", approve:"ha-approve", reject:"ha-reject", issuetemptoken:"ha-issuetemptoken" };
+    const cardCls   = { destroy:"act-destroy", lock:"act-lock", unlock:"act-unlock", notify:"act-notify", clearnotif:"act-clearnotif", setperms:"act-setperms", approve:"act-approve", reject:"act-reject", issuetemptoken:"act-issuetemptoken" };
+
+    list.innerHTML = filtered.map(log => {
+        const ja = actionJa[log.action] || log.action;
+        const ac = actionCls[log.action] || "";
+        const cc = cardCls[log.action] || "";
+        const targets = (log.targets||[]).filter(t=>t!=="(self)").join("・") || "—";
+        let detail = "";
+        if (log.params) {
+            if (log.params.minutes)        detail = `${log.params.minutes}分`;
+            if (log.params.message)        detail = `"${log.params.message.slice(0,40)}${log.params.message.length>40?"…":""}"`;
+            if (log.params.level)          detail = `→ ${levelLabel(log.params.level)}`;
+            if (log.params.originalAction) detail = `元の操作: ${actionJa[log.params.originalAction]||log.params.originalAction}（${log.params.requester}からのリクエスト）`;
+        }
+        return `<div class="history-card ${cc}">
+            <div class="history-top">
+                <span class="history-actor">${log.actor} <span style="font-size:11px;font-weight:400;color:#636366;">(${levelLabel(log.actorLevel||"")})</span></span>
+                <span class="history-action ${ac}">${ja}</span>
+            </div>
+            <div class="history-targets">対象: ${targets}</div>
+            ${detail?`<div class="history-detail">${detail}</div>`:""}
+            <div class="history-ts">${fmtTime(log.ts)}</div>
+        </div>`;
+    }).join("");
+}
+
+// ─── ログ ─────────────────────────────────────────────────
+function addLog(text, type) {
+    const log=document.getElementById("result-log"), items=document.getElementById("log-items");
+    log.style.display="block";
+    const div=document.createElement("div");
+    div.className="log-item log-"+(type||"info");
+    const d=new Date(), t=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>n.toString().padStart(2,"0")).join(":");
+    div.textContent=`[${t}] ${text}`;
+    items.prepend(div);
+    while(items.children.length>20) items.removeChild(items.lastChild);
+}
+</script>
+</body>
+</html>
